@@ -32,9 +32,22 @@ def test_model_for_gemini_requires_config():
 
 def test_missing_keys():
     s = make(anthropic_api_key=None, tavily_api_key=None)
-    assert set(s.missing_keys()) == {"ANTHROPIC_API_KEY", "TAVILY_API_KEY"}
-    s = make(llm_provider="google_genai", google_api_key="k", tavily_api_key="t")
+    assert s.missing_keys() == ["ANTHROPIC_API_KEY"]  # Tavily is optional
+    s = make(llm_provider="google_genai", google_api_key="k")
     assert s.missing_keys() == []
+
+
+@pytest.mark.parametrize(
+    ("flag", "key", "expected"),
+    [(True, "t", True), (True, None, False), (True, "", False), (False, "t", False), (False, None, False)],
+)
+def test_web_search_enabled(flag, key, expected):
+    assert make(web_search=flag, tavily_api_key=key).web_search_enabled is expected
+
+
+def test_web_search_accepts_on_off():
+    assert make(web_search="off", tavily_api_key="t").web_search_enabled is False
+    assert make(web_search="on", tavily_api_key="t").web_search_enabled is True
 
 
 def test_data_path_created(tmp_path):

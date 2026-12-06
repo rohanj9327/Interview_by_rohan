@@ -274,7 +274,7 @@ def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     if args.provider:
         settings.llm_provider = args.provider
-    missing = [k for k in settings.missing_keys() if k != "TAVILY_API_KEY"]
+    missing = settings.missing_keys()
     if missing:
         print(f"Missing API keys in .env: {', '.join(missing)}")
         return 1

@@ -60,6 +60,8 @@ def main() -> int:
     print("\nConfiguration (.env)")
     settings = get_settings()
     _ok(f"LLM_PROVIDER={settings.llm_provider}, STT_ENGINE={settings.stt_engine}")
+    _ok(f"WEB_SEARCH={'on' if settings.web_search_enabled else 'off'}"
+        + ("" if settings.tavily_api_key or not settings.web_search else " (no TAVILY_API_KEY)"))
     missing = settings.missing_keys()
     if missing:
         _warn("missing keys: " + ", ".join(missing) + " (add them to .env)")

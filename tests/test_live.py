@@ -17,7 +17,7 @@ pytestmark = pytest.mark.skipif(os.environ.get("RUN_LIVE") != "1", reason="set R
 
 
 def test_parse_sample_resume_and_jd():
-    if [k for k in get_settings().missing_keys() if k != "TAVILY_API_KEY"]:
+    if get_settings().missing_keys():
         pytest.skip("LLM API key missing")
     resume = ask_structured("evaluator", ResumeProfile, load_document("data/samples/resume.md"), system=P.PARSE_RESUME)
     assert "Java" in resume.skills and resume.years_experience >= 3

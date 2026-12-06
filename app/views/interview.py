@@ -382,8 +382,9 @@ def setup_view() -> None:
         speak = st.toggle("Read questions aloud", value=True, key="opt_speak", disabled=locked)
         name_input = st.text_input("Interviewer name", "Rohan", key="opt_name", disabled=locked)
 
-    if not get_settings().tavily_api_key:
-        st.info("TAVILY_API_KEY is not set, so built-in common questions will be used instead of web research.")
+    if not get_settings().web_search_enabled:
+        st.info("Web search is off (WEB_SEARCH=off or no TAVILY_API_KEY), so built-in common questions "
+                "will be used instead of web research.")
 
     ready = bool(resume_text.strip()) and bool(jd_text.strip())
     label = "Preparing your interview…" if locked else "Start interview"

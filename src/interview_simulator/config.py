@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     google_api_key: str | None = None
     tavily_api_key: str | None = None
+    # Web research toggle (WEB_SEARCH=on|off). Off automatically when TAVILY_API_KEY is empty.
+    web_search: bool = True
 
     # Role -> model mapping
     anthropic_interviewer_model: str = "claude-sonnet-5-5"
@@ -80,6 +82,11 @@ class Settings(BaseSettings):
         raw = self.anthropic_fallback_models if provider == "anthropic" else self.gemini_fallback_models
         return [m.strip() for m in raw.split(",") if m.strip()]
 
+    @property
+    def web_search_enabled(self) -> bool:
+        """Web research runs only when switched on AND a Tavily key is present."""
+        return self.web_search and bool(self.tavily_api_key)
+
     def missing_keys(self) -> list[str]:
         """API keys required by the current configuration that are not set."""
         missing = []
@@ -87,8 +94,6 @@ class Settings(BaseSettings):
             missing.append("ANTHROPIC_API_KEY")
         if (self.llm_provider == "google_genai" or self.stt_engine == "gemini") and not self.google_api_key:
             missing.append("GOOGLE_API_KEY")
-        if not self.tavily_api_key:
-            missing.append("TAVILY_API_KEY")
         return missing
 
 

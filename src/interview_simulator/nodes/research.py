@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 
+from interview_simulator.config import get_settings
 from interview_simulator.models import JobProfile, ResearchedQuestions
 from interview_simulator.nodes._util import ask_structured, log
 from interview_simulator.prompts import templates as P
@@ -30,6 +31,9 @@ def build_queries(job: JobProfile) -> list[str]:
 
 def web_research(state: InterviewState) -> dict:
     job = state["job"]
+    if not get_settings().web_search_enabled:
+        log.info("Web search is off; using built-in question bank")
+        return {"researched_questions": list(COMMON_QUESTIONS)}
     queries = build_queries(job)
     with ThreadPoolExecutor(max_workers=4) as pool:
         batches = list(pool.map(web_search.search, queries))

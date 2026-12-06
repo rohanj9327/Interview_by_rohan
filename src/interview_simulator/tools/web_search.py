@@ -21,15 +21,15 @@ def _cache_file(query: str):
 
 
 def search(query: str, max_results: int = 5) -> list[dict]:
-    """Return [{title, url, content}]; [] if Tavily is not configured or fails."""
+    """Return [{title, url, content}]; [] if web search is off, unconfigured, or fails."""
+    settings = get_settings()
+    if not settings.web_search_enabled:
+        return []
     cache = _cache_file(query)
     if cache.exists() and time.time() - cache.stat().st_mtime < CACHE_TTL_SEC:
         return json.loads(cache.read_text())
 
-    key = get_settings().tavily_api_key
-    if not key:
-        log.warning("TAVILY_API_KEY not set; skipping web research")
-        return []
+    key = settings.tavily_api_key
     try:
         from tavily import TavilyClient
 
