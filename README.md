@@ -11,10 +11,10 @@ It works with either **Claude** or **Gemini** and runs locally on your Mac. See 
 
 ## Requirements
 
-- macOS on Apple Silicon. Speech-to-text uses `mlx-whisper`.
+- macOS on Apple Silicon (speech-to-text uses `mlx-whisper`), or Windows/Linux (uses `faster-whisper`; set `STT_ENGINE=faster_whisper` and `WHISPER_MODEL=small.en` in `.env`).
 - [uv](https://docs.astral.sh/uv/). It installs Python 3.12 automatically.
 - JDK 21 or later, for Java coding questions (`java -version`).
-- API keys: Anthropic and/or Google AI Studio, and Tavily (free tier).
+- API keys: Anthropic and/or Google AI Studio. Tavily (free tier) is optional: web research is off without it, or set `WEB_SEARCH=off`.
 
 `ffmpeg` is **not** required. Microphone audio (WAV) is decoded in Python.
 

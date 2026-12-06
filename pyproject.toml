@@ -27,6 +27,8 @@ dependencies = [
     "streamlit-ace>=0.1.1",
     # Voice
     "mlx-whisper>=0.4; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    # Everywhere else (Windows, Linux, Intel Mac) speech-to-text uses faster-whisper
+    "faster-whisper>=1.0; sys_platform != 'darwin' or platform_machine != 'arm64'",
     "edge-tts>=6.1",
     # Audio decoding without ffmpeg (WAV from st.audio_input -> 16 kHz mono numpy)
     "numpy>=1.26",

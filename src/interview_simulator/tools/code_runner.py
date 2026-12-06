@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -95,6 +96,21 @@ def outputs_match(expected, actual, typ: str) -> bool:
 # --------------------------------------------------------------------------------------
 
 
+IS_WINDOWS = sys.platform == "win32"
+
+
+def _child_env() -> dict[str, str]:
+    """Minimal environment for the sandboxed child process."""
+    env = {"PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1"}
+    if IS_WINDOWS:
+        # Python on Windows needs SYSTEMROOT (crypto/random, sockets) and a real PATH.
+        env["PATH"] = os.environ.get("PATH", "")
+        env["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", r"C:\Windows")
+    else:
+        env["PATH"] = "/usr/bin:/bin"
+    return env
+
+
 def _limit_memory():  # runs in the child process (POSIX only)
     try:
         import resource
@@ -121,14 +137,16 @@ def _strip_result_lines(stdout: str) -> str:
 
 
 def _run_python(workdir: Path, code: str, spec: dict, timeout: float) -> tuple[subprocess.CompletedProcess | None, str | None]:
-    (workdir / "solution.py").write_text(code)
-    (workdir / "tests.json").write_text(json.dumps(spec))
+    (workdir / "solution.py").write_text(code, encoding="utf-8")
+    (workdir / "tests.json").write_text(json.dumps(spec), encoding="utf-8")
     shutil.copy(HARNESS_DIR / "python_harness.py", workdir / "harness.py")
     try:
         proc = subprocess.run(
             [sys.executable, "-I", "harness.py"],
-            cwd=workdir, capture_output=True, text=True, timeout=timeout, check=False,
-            preexec_fn=_limit_memory, env={"PATH": "/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1"},
+            cwd=workdir, capture_output=True, timeout=timeout, check=False,
+            encoding="utf-8", errors="replace",
+            # preexec_fn is POSIX-only; on Windows only the timeout applies
+            preexec_fn=None if IS_WINDOWS else _limit_memory, env=_child_env(),
         )
     except subprocess.TimeoutExpired as exc:
         return None, exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or "")
@@ -142,8 +160,8 @@ def _run_python(workdir: Path, code: str, spec: dict, timeout: float) -> tuple[s
 def _run_java(workdir: Path, code: str, signature: Signature, tests: list[str], per_test: float, timeout: float):
     if not code.lstrip().startswith("package"):
         code = JAVA_DEFAULT_IMPORTS + code
-    (workdir / "Solution.java").write_text(code)
-    (workdir / "Main.java").write_text(generate_main(signature, tests, per_test))
+    (workdir / "Solution.java").write_text(code, encoding="utf-8")
+    (workdir / "Main.java").write_text(generate_main(signature, tests, per_test), encoding="utf-8")
     javac, java = shutil.which("javac"), shutil.which("java")
     if not javac or not java:
         return None, "COMPILE:Java (JDK) is not installed or not on PATH."
@@ -152,7 +170,7 @@ def _run_java(workdir: Path, code: str, signature: Signature, tests: list[str], 
         cwd=workdir, capture_output=True, text=True, timeout=60, check=False,
     )
     if comp.returncode != 0:
-        err = comp.stderr.replace(str(workdir) + "/", "")
+        err = comp.stderr.replace(str(workdir) + os.sep, "").replace(str(workdir) + "/", "")
         return None, "COMPILE:" + err.strip()
     mem = get_settings().code_memory_limit_mb
     try:

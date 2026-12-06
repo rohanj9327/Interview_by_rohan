@@ -4,7 +4,10 @@ import logging
 import sys
 from pathlib import Path
 
+# isort: off
+import interview_simulator  # noqa: F401  - must come first: clears antivirus-injected SSLKEYLOGFILE on Windows
 import streamlit as st
+# isort: on
 
 sys.path.insert(0, str(Path(__file__).parent))  # make ui_common importable from views
 
