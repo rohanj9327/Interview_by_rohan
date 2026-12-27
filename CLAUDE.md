@@ -43,8 +43,11 @@ uv run ruff check .
 - Measured on the Windows PC with 12 clean synthetic Indian-accent clips: `small.en` 1.8% word
   errors, 55/57 key terms, 0.28x the recording length; turbo 1.2%, 57/57, 1.18x. The gain is small
   and turbo is slow on that CPU; go back to `small.en` there if the wait is annoying.
-- Not done yet: checking with real recordings of the user's voice, trying turbo with
-  `beam_size=1` (faster), and running the new model on the Mac.
+- Tried on the Windows PC and not adopted: turbo with `beam_size=1`. On one real 24 s recording it
+  took 10 s instead of 11 s and dropped filler words, which delivery feedback needs. `cpu_threads=8`
+  did not help there either (13 s). Timings were noisy; short clips cost about as much as long ones.
+- Not done yet: measuring accuracy on more real recordings of the user's voice, and running the
+  new model on the Mac.
 - `STT_ENGINE=gemini` is an alternative. Its prompt now mentions the accent and technical terms.
 
 ## Rules
