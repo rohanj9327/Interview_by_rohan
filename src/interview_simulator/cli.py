@@ -3,6 +3,7 @@
 Examples:
     uv run interview-sim --resume data/samples/resume.md --jd data/samples/job_description.md
     uv run interview-sim --resume cv.pdf --jd https://company.com/jobs/123 --company Acme --speak
+    uv run interview-sim --topic "Java concurrency"       # resume and JD are optional with a topic
     uv run interview-sim --resume-session <session-id>     # continue a paused interview
     uv run interview-sim --history                          # list past interviews
 
@@ -22,9 +23,10 @@ import shutil
 import sys
 import textwrap
 from pathlib import Path
+from typing import get_args
 
 from interview_simulator.config import get_settings
-from interview_simulator.models import CodingProblem, InterviewConfig
+from interview_simulator.models import CodingProblem, InterviewConfig, Seniority
 
 WIDTH = min(shutil.get_terminal_size((100, 20)).columns, 100)
 
@@ -242,6 +244,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Interview by Rohan: AI mock interview (terminal)")
     parser.add_argument("--resume", help="Resume file (PDF/DOCX/TXT/MD)")
     parser.add_argument("--jd", help="Job description: file path, URL, or text")
+    parser.add_argument("--topic", help="Interview on one topic only (--resume and --jd become optional)")
+    parser.add_argument("--level", choices=get_args(Seniority), default="mid",
+                        help="Level to interview at when there is no --jd (default mid)")
     parser.add_argument("--company", help="Company name (optional, improves research)")
     parser.add_argument("--questions", type=int, default=None, help="Number of questions (default 10)")
     parser.add_argument("--coding", type=int, default=None, help="Number of coding questions (default auto)")
@@ -297,14 +302,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\nPaused. Resume with: uv run interview-sim --resume-session {session.thread_id}")
         return 0
 
-    if not args.resume or not args.jd:
-        parser.error("--resume and --jd are required (or use --resume-session / --history)")
+    topic = (args.topic or "").strip() or None
+    if not topic and not (args.resume and args.jd):
+        parser.error("give --topic, or both --resume and --jd (or use --resume-session / --history)")
 
     from interview_simulator.tools.document_loader import load_document
     from interview_simulator.tools.jd_fetcher import resolve_jd
 
-    resume_text = load_document(args.resume)
-    jd_text = resolve_jd(args.jd)
+    resume_text = load_document(args.resume) if args.resume else ""
+    jd_text = resolve_jd(args.jd) if args.jd else ""
     config = InterviewConfig(
         num_questions=args.questions or settings.num_questions,
         num_coding_questions=args.coding,
@@ -313,6 +319,8 @@ def main(argv: list[str] | None = None) -> int:
         feedback_mode=args.mode or settings.feedback_mode,
         max_follow_ups=settings.max_follow_ups,
         company=args.company,
+        topic=topic,
+        seniority=args.level,
         interviewer_name=args.interviewer,
     )
     session = InterviewSession()

@@ -85,6 +85,40 @@ GAP ANALYSIS:
 COMMONLY ASKED QUESTIONS FROM WEB RESEARCH:
 {research}"""
 
+PLAN_TOPIC = """You are an experienced interviewer running a {seniority} level software engineering
+interview focused on ONE topic: {topic}
+Design the spoken (non-coding) part. Coding exercises, if any, are added separately.
+
+Rules:
+- Produce exactly {count} questions. EVERY question must be about the topic.
+- Cover different parts of the topic and go from basic to harder: concepts, how it works inside,
+  practical use, debugging or failure scenarios, trade-offs.
+- category describes the kind of question: fundamentals (concepts and practice), system_design
+  (design scenarios), behavioral (soft-skill topics or past experience), resume (only if a
+  candidate profile is provided and it has relevant experience). Never use coding or company.
+- If a candidate profile or job profile is provided, use it to make questions relevant, but stay
+  on the topic. If not provided, never assume or mention a resume, employer or job description.
+- Prefer commonly asked questions from the research list when they fit; set source to
+  "web:<url>" for those. Otherwise source is "topic".
+- rubric_hints: 2-4 bullet-style phrases describing what a strong answer covers.
+- Each question asks ONE thing (no multi-part questions), at most ~40 words, conversational.
+- intro: a warm 2-3 sentence greeting where you introduce yourself as {interviewer_name}, say the
+  interview has about {total} questions on this topic, and invite them to think aloud.
+- coding_fits: true only if writing code is a natural way to assess the topic (for example an
+  algorithm, data structure or programming language; not leadership or cloud networking).
+- key_terms: 15-25 technical terms the candidate will probably say out loud, spelled correctly.
+- Difficulty: {difficulty}.
+{spoken_style}
+
+CANDIDATE PROFILE:
+{resume}
+
+JOB PROFILE:
+{job}
+
+COMMONLY ASKED QUESTIONS FROM WEB RESEARCH:
+{research}"""
+
 CODING_PROBLEM = """Create one coding interview problem for a {seniority} {job_title} candidate.
 Difficulty: {difficulty}. Topic idea: {topic}.
 Tech context (for flavour only, the problem must be solvable in plain Python and Java): {tech_stack}

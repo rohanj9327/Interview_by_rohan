@@ -28,3 +28,8 @@ def test_research_queries_use_company_when_known():
     assert any("FinFlow" in x for x in q) and len(q) <= 4
     q = build_queries(JobProfile(title="Backend Engineer", seniority="mid"))
     assert all("FinFlow" not in x for x in q)
+
+
+def test_research_queries_for_topic():
+    q = build_queries(JobProfile(title="Software Engineer (Kafka)", seniority="mid"), "Kafka")
+    assert q and all("Kafka" in x for x in q)

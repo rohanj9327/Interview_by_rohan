@@ -671,6 +671,7 @@ dependencies = [
     { name = "streamlit-ace" },
     { name = "tavily-python" },
     { name = "trafilatura" },
+    { name = "truststore", marker = "sys_platform == 'win32'" },
 ]
 
 [package.optional-dependencies]
@@ -709,6 +710,7 @@ requires-dist = [
     { name = "streamlit-ace", specifier = ">=0.1.1" },
     { name = "tavily-python", specifier = ">=0.5" },
     { name = "trafilatura", specifier = ">=1.12" },
+    { name = "truststore", marker = "sys_platform == 'win32'", specifier = ">=0.10" },
 ]
 provides-extras = ["cpu-stt"]
 

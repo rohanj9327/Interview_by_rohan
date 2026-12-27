@@ -33,6 +33,7 @@ class InterviewState(TypedDict, total=False):
 
     # Plan
     intro: str
+    speech_terms: list[str]  # topic vocabulary that helps speech recognition
     plan_drafts: list[QuestionDraft]  # ordered plan before coding problems are generated
     plan: list[PlannedQuestion]
 

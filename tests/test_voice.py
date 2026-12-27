@@ -73,3 +73,10 @@ def test_collapse_repetition():
     loop = " ".join(["You can find it on the web."] * 20)
     assert quality.collapse_repetition(loop) == ("You can find it on the web.", True)
     assert quality.collapse_repetition("A. B. B.") == ("A. B.", False)
+
+
+def test_gemini_prompt_has_accent_and_terms():
+    from interview_simulator.voice.stt import _gemini_prompt
+
+    prompt = _gemini_prompt(["Kafka", "Redis"])
+    assert "Indian English" in prompt and "Kafka, Redis" in prompt

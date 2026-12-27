@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import time
+from typing import get_args
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -24,7 +25,7 @@ from ui_common import (
 )
 
 from interview_simulator.config import PROJECT_ROOT, get_settings
-from interview_simulator.models import CodingProblem, InterviewConfig
+from interview_simulator.models import CodingProblem, InterviewConfig, Seniority
 from interview_simulator.session import InterviewSession, delete_interview, list_paused_sessions
 from interview_simulator.tools.code_runner import run_code, starter_code
 from interview_simulator.tools.document_loader import load_bytes, load_document
@@ -267,7 +268,7 @@ def setup_view() -> None:
     st.title("🎙️ Interview by Rohan")
     st.caption("Your personal mock interviewer for software engineering roles. Rohan reads your resume and "
                "the job, asks tailored questions out loud, gives you live coding problems, and then tells you "
-               "what was strong and what to improve.")
+               "what was strong and what to improve. Or just name a topic to practise.")
 
     paused = [] if locked else list_paused_sessions(checkpointer())
     if paused:
@@ -292,9 +293,21 @@ def setup_view() -> None:
                     ss.confirm_discard = p["id"]
                     st.rerun()
 
+    t1, t2 = st.columns([3, 1], gap="large", vertical_alignment="bottom")
+    topic = t1.text_input("Interview topic (optional)", key="topic", max_chars=120, disabled=locked,
+                          placeholder="e.g. Kafka, Java concurrency, system design, behavioral questions",
+                          help="Every question will be about this topic. Your resume and the job "
+                               "description become optional and are used as background.").strip()
+    level = "mid"
+    if topic:
+        level = t2.selectbox("Level", get_args(Seniority), index=2, key="opt_level", disabled=locked,
+                             format_func=str.capitalize,
+                             help="Used when you don't add a job description.")
+    optional = " (optional)" if topic else ""
+
     left, right = st.columns(2, gap="large")
     with left:
-        st.subheader("1. Your resume")
+        st.subheader(f"1. Your resume{optional}")
         use_sample = st.toggle("Use the sample resume", key="use_sample_resume", disabled=locked)
         resume_text = ""
         if use_sample:
@@ -313,7 +326,7 @@ def setup_view() -> None:
                                            key=f"resume_text_{hash(resume_text)}")
 
     with right:
-        st.subheader("2. The job")
+        st.subheader(f"2. The job{optional}")
         use_sample_jd = st.toggle("Use the sample job description", key="use_sample_jd", disabled=locked)
         jd_text = ""
         if use_sample_jd:
@@ -361,11 +374,14 @@ def setup_view() -> None:
                                         "and checked against hidden tests.")
         if include_coding:
             coding_choice = st.selectbox("How many coding questions?", ["Auto (by seniority)", "1", "2", "3"],
+                                         format_func=lambda o: "Auto (if it suits the topic)"
+                                         if topic and o.startswith("Auto") else o,
                                          key="opt_coding_n", disabled=locked)
             num_coding = None if coding_choice.startswith("Auto") else int(coding_choice)
         else:
             num_coding = 0
-            st.caption("Spoken questions only: resume, fundamentals, system design and behavioral.")
+            st.caption("Spoken questions only." if topic else
+                       "Spoken questions only: resume, fundamentals, system design and behavioral.")
     with c2:
         mode = st.radio("Feedback mode", ["practice", "realistic"], key="opt_mode", disabled=locked,
                         format_func={"practice": "Practice (tips after each answer)",
@@ -383,10 +399,11 @@ def setup_view() -> None:
         name_input = st.text_input("Interviewer name", "Rohan", key="opt_name", disabled=locked)
 
     if not get_settings().web_search_enabled:
-        st.info("Web search is off (WEB_SEARCH=off or no TAVILY_API_KEY), so built-in common questions "
-                "will be used instead of web research.")
+        st.info("Web search is off (WEB_SEARCH=off or no TAVILY_API_KEY), so "
+                + ("questions come from the AI model alone." if topic else
+                   "built-in common questions will be used instead of web research."))
 
-    ready = bool(resume_text.strip()) and bool(jd_text.strip())
+    ready = bool(topic) or (bool(resume_text.strip()) and bool(jd_text.strip()))
     label = "Preparing your interview…" if locked else "Start interview"
     if st.button(label, type="primary", disabled=locked or not ready, width="stretch", key="start_btn"):
         s.llm_provider = provider
@@ -401,13 +418,15 @@ def setup_view() -> None:
             feedback_mode=mode,
             max_follow_ups=s.max_follow_ups,
             company=company.strip() or None,
+            topic=topic or None,
+            seniority=level,
             interviewer_name=name_input.strip() or "Rohan",
         )
         queue_action("start", "Preparing your interview (about a minute)…",
                      session=InterviewSession(checkpointer=checkpointer()),
                      resume_text=resume_text, jd_text=jd_text, config=config)
     if not ready and not locked:
-        st.caption("Add a resume and a job description to start.")
+        st.caption("Enter a topic, or add a resume and a job description, to start.")
     show_last_error()
     process_action()
 

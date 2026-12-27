@@ -64,11 +64,14 @@ def generate_coding_problems(state: InterviewState) -> dict:
     difficulty = config.difficulty if config.difficulty != "auto" else (
         "easy" if job.seniority in ("intern", "junior") else "medium"
     )
+    topics = TOPICS
+    if config.topic:
+        topics = [f"exercise the topic '{config.topic}' if possible, otherwise {t}" for t in TOPICS]
     problems: list[CodingProblem | None] = []
     if n:
         with ThreadPoolExecutor(max_workers=n) as pool:
             futures = [
-                pool.submit(generate_problem, job, difficulty, TOPICS[i % len(TOPICS)], [])
+                pool.submit(generate_problem, job, difficulty, topics[i % len(topics)], [])
                 for i in range(n)
             ]
             problems = [f.result() for f in futures]

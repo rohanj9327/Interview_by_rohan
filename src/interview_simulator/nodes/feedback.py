@@ -71,7 +71,8 @@ def final_feedback(state: InterviewState) -> dict:
     )
     prompt = P.FINAL_REPORT.format(
         job_title=job.title, seniority=job.seniority, job=dump(job),
-        resume=f"{resume.name}: {resume.summary} ({resume.years_experience} yrs; skills: {', '.join(resume.skills[:25])})",
+        resume=f"{resume.name}: {resume.summary} ({resume.years_experience} yrs; skills: {', '.join(resume.skills[:25])})"
+        if state.get("resume_text", "").strip() else "(no resume provided)",
         gaps=dump(state["gap_report"]), plan=plan_text, evaluations=evals_text,
         delivery=json.dumps(delivery_stats(evals)) or "{}",
         hints=json.dumps(state.get("hints_used", {})) or "none",

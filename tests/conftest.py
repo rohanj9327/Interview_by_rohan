@@ -19,6 +19,7 @@ from interview_simulator.models import (
     ResearchedQuestions,
     ResumeProfile,
     Strength,
+    TopicPlanDraft,
 )
 from interview_simulator.prompts.question_bank import TWO_SUM
 
@@ -34,6 +35,7 @@ def isolated_data_dir(tmp_path, monkeypatch):
 class FakeLLM:
     def __init__(self):
         self.answer_reviews = 0
+        self.coding_fits = True
         self.calls: list[str] = []
 
     def respond(self, schema):
@@ -53,6 +55,13 @@ class FakeLLM:
                 QuestionDraft(text="Tell me about a conflict.", category="behavioral"),
                 QuestionDraft(text="Extra question that should be trimmed", category="behavioral"),
             ])
+        if schema is TopicPlanDraft:
+            return TopicPlanDraft(
+                intro="Hi, let's talk about Kafka.", coding_fits=self.coding_fits,
+                key_terms=["consumer group", "offset"], questions=[
+                    QuestionDraft(text="What is a partition?", category="fundamentals"),
+                    QuestionDraft(text="Design an order pipeline on Kafka.", category="system_design"),
+                ])
         if schema.__name__ == "CodingProblem":
             return TWO_SUM  # both coding slots get the same problem -> second must fall back
         if schema is AnswerReview:

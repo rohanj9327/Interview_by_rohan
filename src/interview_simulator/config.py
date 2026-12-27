@@ -43,7 +43,7 @@ class Settings(BaseSettings):
 
     # Voice
     stt_engine: Literal["mlx_whisper", "faster_whisper", "gemini"] = "mlx_whisper"
-    whisper_model: str = "mlx-community/whisper-small.en-mlx"
+    whisper_model: str = "mlx-community/whisper-large-v3-turbo"
     tts_voice: str = "en-US-GuyNeural"
 
     # Interview defaults

@@ -3,7 +3,14 @@
 Used when web research is unavailable or when LLM problem generation fails validation.
 """
 
-from interview_simulator.models import CodingProblem, Param, ResearchedQuestion, Signature, TestCase
+from interview_simulator.models import (
+    CodingProblem,
+    Param,
+    QuestionDraft,
+    ResearchedQuestion,
+    Signature,
+    TestCase,
+)
 
 COMMON_QUESTIONS: list[ResearchedQuestion] = [
     ResearchedQuestion(question=q, category=c, source_url="bank")
@@ -23,6 +30,22 @@ COMMON_QUESTIONS: list[ResearchedQuestion] = [
         ("resume", "Walk me through the most technically challenging project on your resume."),
     ]
 ]
+
+
+def topic_questions(topic: str) -> list[QuestionDraft]:
+    """Generic questions for any topic, used if the model returns too few."""
+    return [
+        QuestionDraft(text=text.format(topic=topic), category="fundamentals", source="bank",
+                      target_skill=topic)
+        for text in (
+            "What are the core ideas behind {topic}, in your own words?",
+            "What mistakes do people commonly make with {topic}?",
+            "What are the main trade-offs you think about with {topic}?",
+            "Tell me about a time you used {topic}. What did you learn?",
+            "How would you explain {topic} to a new team member?",
+            "How do you check that your work with {topic} is correct?",
+        )
+    ]
 
 
 def _t(args: str, expected: str) -> TestCase:

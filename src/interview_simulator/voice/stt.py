@@ -75,7 +75,7 @@ def _faster_model(name: str):
 def _faster(audio: np.ndarray, vocabulary: list[str] | None = None) -> Transcript:
     name = get_settings().whisper_model
     if "/" in name:  # an mlx repo id was configured; fall back to a faster-whisper name
-        name = "small.en"
+        name = "large-v3-turbo"
     segments, _ = _faster_model(name).transcribe(
         audio, language="en", word_timestamps=True, initial_prompt=_prompt(vocabulary),
         condition_on_previous_text=False,
@@ -88,7 +88,16 @@ def _faster(audio: np.ndarray, vocabulary: list[str] | None = None) -> Transcrip
                       duration_sec=duration_sec(audio), engine="faster_whisper")
 
 
-def _gemini(audio: np.ndarray) -> Transcript:
+def _gemini_prompt(vocabulary: list[str] | None) -> str:
+    text = ("Transcribe this English speech verbatim, keeping filler words (um, uh, like). "
+            "The speaker is a software engineer who may have an Indian English accent. "
+            "Do not correct grammar or add anything that was not said.")
+    if vocabulary:
+        text += " Technical terms that may come up: " + ", ".join(vocabulary[:40]) + "."
+    return text + " Return only the transcript."
+
+
+def _gemini(audio: np.ndarray, vocabulary: list[str] | None = None) -> Transcript:
     """Transcribe with Gemini. No word timestamps -> delivery metrics are approximate."""
     import base64
 
@@ -100,8 +109,7 @@ def _gemini(audio: np.ndarray) -> Transcript:
     buf = io.BytesIO()
     sf.write(buf, audio, TARGET_SR, format="WAV")
     msg = HumanMessage(content=[
-        {"type": "text", "text": "Transcribe this English speech verbatim, keeping filler words "
-                                 "(um, uh, like). Return only the transcript."},
+        {"type": "text", "text": _gemini_prompt(vocabulary)},
         {"type": "media", "mime_type": "audio/wav", "data": base64.b64encode(buf.getvalue()).decode()},
     ])
     text = llm.chat("interviewer", provider="google_genai").invoke([msg]).content
@@ -131,7 +139,7 @@ def transcribe(audio: np.ndarray | bytes | str | Path, vocabulary: list[str] | N
 
     engine = get_settings().stt_engine
     if engine == "gemini":
-        result = _gemini(audio)
+        result = _gemini(audio, vocabulary)
     elif engine == "faster_whisper":
         result = _faster(audio, vocabulary)
     else:

@@ -66,3 +66,26 @@ def test_interviewer_turns_are_labelled_with_name(capsys):
     session.new_turns = lambda: [Turn(role="interviewer", kind="question", text="Tell me about Kafka.")]
     CLI(session, speak=False).show_new_turns()
     assert "Rohan: Tell me about Kafka." in capsys.readouterr().out
+
+
+def test_topic_is_enough_to_start(monkeypatch):
+    import pytest
+
+    from interview_simulator import cli, session
+
+    started = []
+
+    class Session:
+        thread_id = "t"
+
+        def start(self, resume_text, jd_text, config):
+            started.append((resume_text, jd_text, config.topic, config.seniority))
+            return iter([])
+
+    monkeypatch.setattr(session, "InterviewSession", Session)
+    monkeypatch.setattr(cli.CLI, "loop", lambda self: None)
+    monkeypatch.setattr("interview_simulator.config.Settings.missing_keys", lambda self: [])
+    assert cli.main(["--topic", "Kafka", "--level", "senior"]) == 0
+    assert started == [("", "", "Kafka", "senior")]
+    with pytest.raises(SystemExit):
+        cli.main(["--resume", "only.md"])

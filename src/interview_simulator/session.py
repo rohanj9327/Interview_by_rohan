@@ -21,15 +21,23 @@ class InterviewSession:
 
     # ---- running -----------------------------------------------------------------
 
-    def _run(self, inp: Any) -> Iterator[str]:
+    def _run(self, inp: Any, skip: tuple[str, ...] = ()) -> Iterator[str]:
         """Run until the next interrupt (or the end), yielding progress labels as nodes start."""
         for event in self.graph.stream(inp, self.run_config, stream_mode="tasks"):
-            if "input" in event and event.get("name") in NODE_LABELS:  # task start event
+            if "input" in event and event.get("name") in NODE_LABELS and event["name"] not in skip:
                 yield NODE_LABELS[event["name"]]
 
     def start(self, resume_text: str, jd_text: str, config: InterviewConfig) -> Iterator[str]:
+        """Prepare the interview. With `config.topic`, resume_text and jd_text may be empty."""
+        has_resume, has_jd = bool(resume_text.strip()), bool(jd_text.strip())
+        if not config.topic and not (has_resume and has_jd):
+            raise ValueError("Provide a topic, or both a resume and a job description.")
+        # Don't announce steps that have nothing to do
+        skip = () if has_resume else ("parse_resume",)
+        skip += () if has_jd else ("parse_jd",)
+        skip += () if has_resume and has_jd else ("gap_analysis",)
         inp = {"resume_text": resume_text, "jd_text": jd_text, "config": config, "transcript": [], "evaluations": []}
-        yield from self._run(inp)
+        yield from self._run(inp, skip)
 
     def answer(self, text: str, mode: str = "text", delivery: DeliveryMetrics | None = None,
                code: str | None = None, language: str | None = None) -> Iterator[str]:
@@ -88,9 +96,11 @@ class InterviewSession:
         return report_to_markdown(self.values)
 
     def vocabulary(self) -> list[str]:
-        """Technical terms from the JD/resume to improve speech recognition."""
+        """Technical terms from the topic/JD/resume to improve speech recognition."""
         v = self.values
-        terms: list[str] = []
+        terms: list[str] = list(v.get("speech_terms") or [])
+        if v.get("config") and v["config"].topic:
+            terms.insert(0, v["config"].topic)
         if v.get("job"):
             terms += v["job"].tech_stack + v["job"].must_have
         if v.get("resume"):

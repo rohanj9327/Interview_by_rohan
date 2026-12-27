@@ -13,7 +13,16 @@ from interview_simulator.state import InterviewState
 from interview_simulator.tools import web_search
 
 
-def build_queries(job: JobProfile) -> list[str]:
+def build_queries(job: JobProfile, topic: str | None = None) -> list[str]:
+    if topic:
+        queries = [
+            f"{topic} interview questions",
+            f"{topic} interview questions for {job.seniority} software engineers",
+            f"{topic} scenario based interview questions",
+        ]
+        if job.company:
+            queries.append(f"{job.company} {topic} interview questions")
+        return queries
     title = job.title or "software engineer"
     stack = " ".join(job.tech_stack[:3])
     queries = [
@@ -30,11 +39,13 @@ def build_queries(job: JobProfile) -> list[str]:
 
 
 def web_research(state: InterviewState) -> dict:
-    job = state["job"]
+    job, topic = state["job"], state["config"].topic
+    # The built-in bank is general, so it must not leak into a topic interview
+    bank = [] if topic else list(COMMON_QUESTIONS)
     if not get_settings().web_search_enabled:
         log.info("Web search is off; using built-in question bank")
-        return {"researched_questions": list(COMMON_QUESTIONS)}
-    queries = build_queries(job)
+        return {"researched_questions": bank}
+    queries = build_queries(job, topic)
     with ThreadPoolExecutor(max_workers=4) as pool:
         batches = list(pool.map(web_search.search, queries))
     seen, results = set(), []
@@ -45,7 +56,7 @@ def web_research(state: InterviewState) -> dict:
                 results.append(r)
     if not results:
         log.info("No web results; using built-in question bank")
-        return {"researched_questions": list(COMMON_QUESTIONS)}
+        return {"researched_questions": bank}
 
     text = "\n\n".join(f"[{r['url']}] {r['title']}\n{r['content']}" for r in results[:15])
     prompt = P.RESEARCH_EXTRACT.format(
@@ -58,5 +69,5 @@ def web_research(state: InterviewState) -> dict:
         log.warning("Question extraction failed: %s", exc)
         questions = []
     if len(questions) < 5:
-        questions += COMMON_QUESTIONS
+        questions += bank
     return {"researched_questions": questions}

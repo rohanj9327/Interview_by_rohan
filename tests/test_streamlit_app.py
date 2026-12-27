@@ -171,3 +171,22 @@ def test_history_delete_selected(ui):
     assert not at.exception, at.exception
     assert [r["id"] for r in history.list_sessions()] == ["keepme"]
     assert any("Deleted 1 interview" in s.value for s in at.success)
+
+
+def test_topic_makes_resume_and_jd_optional(ui):
+    at = AppTest.from_file(str(APP / "views" / "interview.py"), default_timeout=120)
+    at.run()
+    assert button(at, "Start interview").disabled
+    at.text_input(key="topic").set_value("Kafka")
+    at.run()
+    assert not at.exception, at.exception
+    assert any(h.value == "1. Your resume (optional)" for h in at.subheader)
+    at.selectbox(key="opt_level").set_value("senior")
+    at.toggle(key="opt_coding_on").set_value(False)
+    at.run()
+    button(at, "Start interview").click()
+    at.run()
+    assert not at.exception, at.exception
+    values = at.session_state["session"].values
+    assert values["config"].topic == "Kafka" and values["job"].seniority == "senior"
+    assert values["job"].title == "Software Engineer (Kafka)"

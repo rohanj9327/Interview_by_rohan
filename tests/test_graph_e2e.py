@@ -5,6 +5,7 @@ hints, follow-ups, practice tips, live coding evaluation with real test runs,
 ending early, final report, and saving to history.
 """
 
+import pytest
 
 from interview_simulator import history
 from interview_simulator.graph import memory_checkpointer
@@ -116,3 +117,45 @@ def test_delete_interview_removes_history_and_checkpoints(fake_llm):
     assert history.get_session(session.thread_id) is None
     assert not report.exists()
     assert not InterviewSession(thread_id=session.thread_id, checkpointer=saver).started
+
+
+def test_topic_interview_without_resume_or_jd(fake_llm):
+    session = InterviewSession(checkpointer=memory_checkpointer())
+    labels = drain(session.start("", "", InterviewConfig(num_questions=5, topic="Kafka", seniority="senior")))
+    # Nothing to read or compare, so no model calls and no misleading progress labels
+    assert not {"ResumeProfile", "JobProfile", "GapReport", "InterviewPlanDraft"} & set(fake_llm.calls)
+    assert not {"Reading your resume", "Reading the job description"} & set(labels)
+    values = session.values
+    assert values["job"].title == "Software Engineer (Kafka)" and values["job"].seniority == "senior"
+    plan = values["plan"]
+    assert len(plan) == 5 and sum(q.category == "coding" for q in plan) == 1
+    # Missing questions are filled with on-topic ones, never the general bank
+    assert all("Kafka" in q.text or "partition" in q.text for q in plan if q.category != "coding")
+    assert len({q.text for q in plan}) == 5
+    assert session.vocabulary()[:3] == ["Kafka", "consumer group", "offset"]
+    drain(session.answer("Partitions give ordering."))
+    drain(session.end())
+    assert session.done
+    assert history.list_sessions()[0]["job_title"] == "Software Engineer (Kafka)"
+
+
+def test_topic_interview_coding_choice(fake_llm):
+    fake_llm.coding_fits = False
+    for requested, expected in ((None, 0), (2, 2), (0, 0)):
+        session = InterviewSession(checkpointer=memory_checkpointer())
+        drain(session.start("", "", InterviewConfig(num_questions=4, num_coding_questions=requested, topic="Leadership")))
+        plan = session.values["plan"]
+        assert len(plan) == 4 and sum(q.category == "coding" for q in plan) == expected
+
+
+def test_topic_interview_still_uses_resume_and_jd(fake_llm):
+    session = InterviewSession(checkpointer=memory_checkpointer())
+    drain(session.start("resume", "jd", InterviewConfig(num_questions=3, topic="Kafka")))
+    assert {"ResumeProfile", "JobProfile", "GapReport", "TopicPlanDraft"} <= set(fake_llm.calls)
+    assert session.values["job"].title == "Backend Engineer (Kafka)"
+
+
+def test_resume_and_jd_are_required_without_topic(fake_llm):
+    session = InterviewSession(checkpointer=memory_checkpointer())
+    with pytest.raises(ValueError, match="topic"):
+        drain(session.start("resume", "", InterviewConfig()))

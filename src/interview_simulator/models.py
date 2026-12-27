@@ -39,6 +39,8 @@ class InterviewConfig(BaseModel):
     max_follow_ups: int = 2
     difficulty: Literal["auto", "easy", "medium", "hard"] = "auto"
     company: str | None = None
+    topic: str | None = None  # focus the whole interview on this; resume and JD become optional
+    seniority: Seniority = "mid"  # level to interview at when there is no job description
     interviewer_name: str = "Rohan"
 
 
@@ -186,13 +188,25 @@ class QuestionDraft(BaseModel):
     text: str = Field(description="The question exactly as the interviewer will say it (spoken style)")
     category: Category
     target_skill: str = ""
-    source: str = Field("", description="resume | jd | gap | web:<url> | bank")
+    source: str = Field("", description="resume | jd | gap | topic | web:<url> | bank")
     rubric_hints: list[str] = Field(default_factory=list, description="What a strong answer covers")
 
 
 class InterviewPlanDraft(BaseModel):
     intro: str = Field(description="Short spoken greeting + what to expect (2-3 sentences)")
     questions: list[QuestionDraft]
+
+
+class TopicPlanDraft(InterviewPlanDraft):
+    """Plan for a single-topic interview."""
+
+    coding_fits: bool = Field(
+        description="true if a live-coding exercise is a natural way to assess this topic"
+    )
+    key_terms: list[str] = Field(
+        default_factory=list,
+        description="15-25 technical terms the candidate is likely to say when discussing the topic",
+    )
 
 
 class PlannedQuestion(QuestionDraft):
